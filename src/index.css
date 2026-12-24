@@ -1,0 +1,73 @@
+/* Noor Atelier Showcase Stylesheet · Tokens First · Single Motion Clock Ready */
+@import "tailwindcss";
+
+:root {
+  --ground-obsidian: #070709;
+  --ground-basalt: #100f12;
+  --ground-stone: #f3ece1;
+  --ink-ivory: #f7f2e8;
+  --ink-charcoal: #171412;
+  --muted-dark: #9c9385;
+  --muted-light: #5d554b;
+  --accent-gold: #d5ac5c;
+  --accent-champagne: #e8cf97;
+  --hairline-dark: rgba(247, 242, 232, 0.14);
+  --hairline-light: rgba(23, 20, 18, 0.14);
+
+  --font-display: "Cormorant Garamond", "Instrument Serif", Georgia, serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--ground-obsidian);
+    color: var(--ink-ivory);
+    font-family: var(--font-body);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--accent-gold);
+    color: var(--ground-obsidian);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 3px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Flowing Menu Marquee Ribbon Animation */
+@keyframes noor-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.noor-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: noor-marquee-scroll 22s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noor-marquee-track {
+    animation: none;
+  }
+}
