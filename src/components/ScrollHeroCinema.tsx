@@ -1,98 +1,70 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { animate, stagger } from 'animejs';
-import { ArrowDown, ArrowUpRight, Calendar } from 'lucide-react';
+import { ArrowUpRight, Calendar } from 'lucide-react';
 import { SpecularButton } from './SpecularButton';
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface CinemaChapter {
-  roman: string;
-  label: string;
-  title: string;
-  copy: string;
-  image: string;
-  alt: string;
-  objectPos: string;
-}
-
-const CHAPTERS: CinemaChapter[] = [
+const GALLERY_PLATES = [
   {
-    roman: 'I',
-    label: 'Fluted Basalt',
-    title: 'Gold Sculpted Into Still Light',
-    copy: 'Single-ingot 22K collars and collector solitaires crafted quietly by commission, shown strictly by private viewing.',
+    id: 'suraj-crescent-collar',
+    title: 'Surya Crescent Collar',
+    detail: '22K Brushed Gold · Pear Diamonds',
     image: '/images/hero-necklace.jpg',
-    alt: 'Surya Crescent Collar in brushed 22K gold set with graduated pear diamonds on fluted basalt',
-    objectPos: '72% 44%',
+    alt: 'Surya Crescent Collar in 22K brushed gold with graduated pear diamonds',
   },
   {
-    roman: 'II',
-    label: 'Optical Step',
-    title: 'Cut Before The First Sketch',
-    copy: 'Type IIa emerald-cut diamonds with hall-of-mirrors clarity suspended in hand-carved platinum talons.',
+    id: 'nizam-emerald-solitaire',
+    title: 'The Diwan Step Solitaire',
+    detail: '4.82 ct Type IIa · Platinum Gallery',
     image: '/images/ring-solitaire.jpg',
-    alt: 'Architectural emerald-cut diamond solitaire ring standing upright on dark stone',
-    objectPos: '54% 48%',
+    alt: 'Architectural emerald-cut diamond solitaire ring on dark stone',
   },
   {
-    roman: 'III',
-    label: 'Kundan Foil',
-    title: 'Moonlight Bound In Pure Gold',
-    copy: 'Uncut table diamonds cold-welded into hyper-pure 24K kundan foil alongside carved Panjshir emeralds.',
+    id: 'gulmarg-polki-choker',
+    title: 'Gulmarg Polki Collar',
+    detail: '24K Kundan Foil · Panjshir Emeralds',
     image: '/images/polki-choker.jpg',
-    alt: 'Heirloom Royal Jadau Polki diamond and emerald choker resting on raw champagne silk',
-    objectPos: '50% 50%',
+    alt: 'Royal Jadau Polki diamond and emerald choker on raw silk',
   },
   {
-    roman: 'IV',
-    label: 'Ceylon Fire',
-    title: 'Articulated To Move With Breath',
-    copy: 'Unheated Ratnapura pear sapphires swinging gently beneath fourteen jointed marquise diamond leaves.',
+    id: 'nilgiri-sapphire-drops',
+    title: 'Ceylon Sapphire Drops',
+    detail: 'Unheated Sapphires · Marquise Cascade',
     image: '/images/sapphire-earrings.jpg',
-    alt: 'Pair of cascading marquise diamond and deep blue Ceylon sapphire drop earrings on black slate',
-    objectPos: '56% 52%',
-  },
-  {
-    roman: 'V',
-    label: 'The Bench',
-    title: 'Months For A Single Setting',
-    copy: 'Shaped by hand at walnut peg-benches in Kala Ghoda and Johari Bazaar without mass castings or replicas.',
-    image: '/images/atelier-bench.jpg',
-    alt: 'Master goldsmith hands burnishing gold collet around uncut diamond under tungsten workbench lamp',
-    objectPos: '52% 46%',
+    alt: 'Ceylon sapphire and marquise diamond drop earrings on slate',
   },
 ];
 
 /**
- * 4K-Quality Multi-Chapter Pinned Scroll Film (`440svh` desktop, responsive stacked sequence mobile).
- * Drives crisp native full-resolution studio plates through circular iris wipes, curtain clips,
- * slow optical camera push, and synchronized chapter text strictly inside one GSAP ScrollTrigger clock.
+ * Redesigned Scroll Hero Section:
+ * Opens as an un-cluttered luxury editorial split beside an asymmetric stepped
+ * 3-plate architectural triptych of high-resolution jewellery studies.
+ * On scroll (`210svh` pinned on desktop), the copy clears softly while the stepped
+ * collage unfolds into a balanced four-column museum gallery wall spanning the canvas.
  */
 export function ScrollHeroCinema() {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const progressBarRef = useRef<HTMLDivElement | null>(null);
-  const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const imgRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const copyColRef = useRef<HTMLDivElement | null>(null);
+  const spreadBarRef = useRef<HTMLDivElement | null>(null);
+  const plateRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const captionRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const introTextRef = useRef<HTMLDivElement | null>(null);
 
-  const [activeIdx, setActiveIdx] = useState(0);
-
-  // Subtle initial typography entrance on mount
+  // Initial mount entrance animation via Anime.js
   useEffect(() => {
-    const el = introTextRef.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const targets = el.querySelectorAll('.hero-intro-line');
-    if (targets.length === 0) return;
+    const copyEl = copyColRef.current;
+    if (!copyEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const lines = copyEl.querySelectorAll('.hero-entry-anim');
+    if (lines.length === 0) return;
 
-    const anim = animate(targets, {
+    const anim = animate(lines, {
       translateY: [20, 0],
       opacity: [0, 1],
-      duration: 780,
-      delay: stagger(90, { start: 80 }),
+      duration: 820,
+      delay: stagger(95, { start: 80 }),
       ease: 'outExpo',
     });
     return () => {
@@ -100,101 +72,173 @@ export function ScrollHeroCinema() {
     };
   }, []);
 
-  // Master Pinned 100-unit ScrollTrigger Timeline (desktop md+, gracefully stacked flow on mobile)
+  // Desktop scroll choreography: stepped asymmetrical triptych -> full symmetric 4-plate gallery
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
 
     const mm = gsap.matchMedia();
     const ctx = gsap.context(() => {
-      mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
-        const layers = layerRefs.current;
-        const imgs = imgRefs.current;
-        const captions = captionRefs.current;
+      mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+        const vw = window.innerWidth;
+        const containerW = Math.min(1380, vw - 96);
+        const cardW = (containerW - 72) / 4; // target final column width across 4 aligned plates
+        const leftGap = (vw - containerW) / 2;
 
-        // Initial states for chapters II..V
-        layers.forEach((layer, i) => {
-          if (!layer) return;
-          if (i === 0) {
-            gsap.set(layer, { opacity: 1, clipPath: 'circle(150% at 50% 50%)' });
-          } else {
-            gsap.set(layer, {
-              opacity: 1,
-              clipPath:
-                i % 2 === 1
-                  ? 'circle(0% at 68% 50%)'
-                  : 'inset(100% 0% 0% 0%)',
-            });
-          }
-        });
+        const targetPositions = [0, 1, 2, 3].map((i) => ({
+          x: leftGap + i * (cardW + 24),
+          width: cardW,
+          height: 410,
+        }));
 
-        imgs.forEach((img, i) => {
-          if (!img) return;
-          gsap.set(img, { scale: i === 0 ? 1.07 : 1.12 });
-        });
+        const p0 = plateRefs.current[0]; // Surya Collar (Center-Right Main Portrait initially)
+        const p1 = plateRefs.current[1]; // Diwan Solitaire (Upper-Right Floating Accent initially)
+        const p2 = plateRefs.current[2]; // Gulmarg Polki (Lower-Left Floating Accent initially)
+        const p3 = plateRefs.current[3]; // Ceylon Sapphires (Enters smoothly on spread)
 
-        captions.forEach((cap, i) => {
-          if (!cap) return;
-          gsap.set(cap, { autoAlpha: i === 0 ? 1 : 0, y: i === 0 ? 0 : 28 });
+        // Initial composed asymmetric triptych coordinates on right 56% of viewport
+        if (p0) {
+          gsap.set(p0, {
+            x: vw * 0.56,
+            y: -18,
+            width: Math.min(390, vw * 0.27),
+            height: 480,
+            zIndex: 12,
+          });
+        }
+        if (p1) {
+          gsap.set(p1, {
+            x: vw * 0.77,
+            y: -165,
+            width: Math.min(230, vw * 0.16),
+            height: 270,
+            zIndex: 14,
+          });
+        }
+        if (p2) {
+          gsap.set(p2, {
+            x: vw * 0.44,
+            y: 135,
+            width: Math.min(245, vw * 0.175),
+            height: 265,
+            zIndex: 16,
+          });
+        }
+        if (p3) {
+          gsap.set(p3, {
+            x: vw + 120,
+            y: 40,
+            width: cardW,
+            height: 410,
+            opacity: 0,
+            zIndex: 10,
+          });
+        }
+
+        captionRefs.current.forEach((cap) => {
+          if (cap) gsap.set(cap, { opacity: 0, y: 12 });
         });
+        if (spreadBarRef.current) {
+          gsap.set(spreadBarRef.current, { opacity: 0, y: -16 });
+        }
 
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: section,
             pin: true,
-            scrub: 0.7,
+            scrub: 0.85,
             start: 'top top',
-            end: '+=360%',
+            end: '+=165%',
             anticipatePin: 1,
-            onUpdate: (self) => {
-              const p = self.progress;
-              if (progressBarRef.current) {
-                progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
-              }
-              const idx = Math.min(CHAPTERS.length - 1, Math.floor(p * CHAPTERS.length * 0.999));
-              setActiveIdx(idx);
-            },
           },
         });
 
-        // Smooth optical camera pull on Chapter I
-        tl.to(imgs[0], { scale: 1.0, duration: 20, ease: 'none' }, 0);
-
-        // Sequenced Chapter transitions (80 units across 4 transitions)
-        for (let i = 1; i < CHAPTERS.length; i += 1) {
-          const start = (i - 1) * 20 + 14;
-          const prevCap = captions[i - 1];
-          const curLayer = layers[i];
-          const curImg = imgs[i];
-          const curCap = captions[i];
-
-          if (prevCap) {
-            tl.to(prevCap, { autoAlpha: 0, y: -22, duration: 7, ease: 'power2.inOut' }, start);
-          }
-
-          if (curLayer) {
-            tl.to(
-              curLayer,
-              {
-                clipPath:
-                  i % 2 === 1
-                    ? 'circle(150% at 68% 50%)'
-                    : 'inset(0% 0% 0% 0%)',
-                duration: 14,
-                ease: 'power2.inOut',
-              },
-              start + 2
-            );
-          }
-
-          if (curImg) {
-            tl.to(curImg, { scale: 1.0, duration: 22, ease: 'none' }, start + 2);
-          }
-
-          if (curCap) {
-            tl.to(curCap, { autoAlpha: 1, y: 0, duration: 8, ease: 'power3.out' }, start + 8);
-          }
+        // 1. Editorial column drifts gently upward and dissolves as canvas opens
+        if (copyColRef.current) {
+          tl.to(
+            copyColRef.current,
+            { opacity: 0, y: -55, duration: 0.42, ease: 'power2.inOut' },
+            0
+          );
         }
+
+        // 2. Gallery header fades cleanly into place once text clears
+        if (spreadBarRef.current) {
+          tl.to(
+            spreadBarRef.current,
+            { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' },
+            0.35
+          );
+        }
+
+        // 3. Unfold the stepped triptych into four crisp aligned exhibition columns
+        if (p0) {
+          tl.to(
+            p0,
+            {
+              x: targetPositions[0].x,
+              y: 26,
+              width: targetPositions[0].width,
+              height: targetPositions[0].height,
+              duration: 0.72,
+              ease: 'power3.inOut',
+            },
+            0.08
+          );
+        }
+        if (p1) {
+          tl.to(
+            p1,
+            {
+              x: targetPositions[1].x,
+              y: 26,
+              width: targetPositions[1].width,
+              height: targetPositions[1].height,
+              duration: 0.76,
+              ease: 'power3.inOut',
+            },
+            0.08
+          );
+        }
+        if (p2) {
+          tl.to(
+            p2,
+            {
+              x: targetPositions[2].x,
+              y: 26,
+              width: targetPositions[2].width,
+              height: targetPositions[2].height,
+              duration: 0.76,
+              ease: 'power3.inOut',
+            },
+            0.1
+          );
+        }
+        if (p3) {
+          tl.to(
+            p3,
+            {
+              x: targetPositions[3].x,
+              y: 26,
+              width: targetPositions[3].width,
+              height: targetPositions[3].height,
+              opacity: 1,
+              duration: 0.74,
+              ease: 'power3.inOut',
+            },
+            0.14
+          );
+        }
+
+        // 4. Reveal subtle piece titles beneath the aligned exhibition frames
+        captionRefs.current.forEach((cap, idx) => {
+          if (!cap) return;
+          tl.to(
+            cap,
+            { opacity: 1, y: 0, duration: 0.28, ease: 'power2.out' },
+            0.55 + idx * 0.05
+          );
+        });
       });
     }, section);
 
@@ -204,208 +248,158 @@ export function ScrollHeroCinema() {
     };
   }, []);
 
-  const jumpToChapter = (targetIdx: number) => {
-    const section = sectionRef.current;
-    if (!section) return;
-    const st = ScrollTrigger.getAll().find((t) => t.trigger === section);
-    if (st) {
-      const targetProgress = targetIdx / Math.max(1, CHAPTERS.length - 1);
-      const y = st.start + (st.end - st.start) * targetProgress * 0.92;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  };
-
   return (
     <>
-      {/* Desktop: Pinned Full-Bleed Multi-Chapter Scroll Film */}
+      {/* Desktop (>= lg): Pinned Architectural Triptych -> Four-Column Gallery Unfold */}
       <section
         ref={sectionRef}
-        className="hidden md:block relative h-screen w-full bg-[#070709] text-[#F7F2E8] overflow-hidden"
-        aria-label="Haute Joaillerie Scroll Film Showcase"
+        className="hidden lg:flex relative h-screen w-full bg-[#080709] text-[#F7F2E8] overflow-hidden items-center"
+        aria-label="Noor Atelier Exhibition Opening"
       >
-        {/* Stacked Full-Bleed Photographic Plates */}
-        {CHAPTERS.map((ch, idx) => (
-          <div
-            key={ch.roman}
-            ref={(el) => {
-              layerRefs.current[idx] = el;
-            }}
-            className="absolute inset-0 will-change-[clip-path]"
-            style={{ zIndex: idx + 1 }}
-          >
-            <img
-              ref={(el) => {
-                imgRefs.current[idx] = el;
-              }}
-              src={ch.image}
-              alt={ch.alt}
-              className="w-full h-full object-cover will-change-transform"
-              style={{ objectPosition: ch.objectPos }}
-            />
-            <div
-              className="absolute inset-0 bg-gradient-to-r from-[#070709]/92 via-[#070709]/55 to-transparent"
-              aria-hidden="true"
-            />
-            <div
-              className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#070709]/90 to-transparent"
-              aria-hidden="true"
-            />
-          </div>
-        ))}
+        {/* Subtle Warm Studio Depth Glow behind Triptych (keeps solid obsidian backdrop clean) */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(60% 60% at 70% 50%, rgba(164, 122, 52, 0.09) 0%, transparent 70%)',
+          }}
+          aria-hidden="true"
+        />
 
-        {/* Persistent Synchronized Chapter Captions */}
-        <div className="relative z-20 h-full max-w-[1380px] mx-auto px-8 lg:px-12 flex items-center">
-          <div className="relative w-full max-w-2xl h-[340px]">
-            {CHAPTERS.map((ch, idx) => (
-              <div
-                key={ch.roman}
-                ref={(el) => {
-                  captionRefs.current[idx] = el;
-                }}
-                className="absolute inset-0 flex flex-col justify-center"
-              >
-                <div ref={idx === 0 ? introTextRef : undefined}>
-                  <p className="hero-intro-line text-[13px] tracking-[0.06em] text-[var(--accent-gold)]">
-                    Chapter {ch.roman} — {ch.label}
-                  </p>
-                  <h1 className="hero-intro-line font-display mt-3 text-[clamp(3rem,5.4vw,5.25rem)] leading-[0.95] font-medium tracking-[-0.025em] text-[#F7F2E8]">
-                    {ch.title}
-                  </h1>
-                  <p className="hero-intro-line mt-5 text-[16px] leading-relaxed text-[#E7DED0]/85 max-w-[42ch]">
-                    {ch.copy}
-                  </p>
-
-                  {idx === 0 && (
-                    <div className="hero-intro-line mt-8 flex flex-wrap items-center gap-4">
-                      <Link to="/salon">
-                        <SpecularButton variant="gold">
-                          <Calendar className="w-4 h-4 text-[var(--accent-gold)]" />
-                          <span>Request Private Viewing</span>
-                        </SpecularButton>
-                      </Link>
-                      <Link
-                        to="/collections"
-                        className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/30 backdrop-blur-sm px-6 py-3 text-[13px] font-medium text-[#F7F2E8] hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)] transition-colors"
-                      >
-                        <span>Explore Pieces</span>
-                        <ArrowUpRight className="w-4 h-4" />
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Minimal Right-Edge Chapter Indicator Rail */}
-        <nav
-          className="hidden lg:flex flex-col gap-3 absolute right-8 top-1/2 -translate-y-1/2 z-30"
-          aria-label="Scroll exhibition chapters"
+        {/* Revealed Header Title Above Unfolded 4-Plate Exhibition Wall */}
+        <div
+          ref={spreadBarRef}
+          className="pointer-events-none absolute top-28 inset-x-0 z-20 max-w-[1380px] mx-auto px-12 flex items-end justify-between"
         >
-          {CHAPTERS.map((ch, idx) => {
-            const active = idx === activeIdx;
-            return (
-              <button
-                key={ch.roman}
-                type="button"
-                onClick={() => jumpToChapter(idx)}
-                aria-label={`Jump to chapter ${ch.roman}: ${ch.label}`}
-                className="group flex items-center justify-end gap-3 cursor-pointer"
-              >
-                <span
-                  className={`text-[11px] transition-opacity duration-300 ${
-                    active
-                      ? 'opacity-100 text-[var(--accent-gold)]'
-                      : 'opacity-0 group-hover:opacity-80 text-[#F7F2E8]'
-                  }`}
-                >
-                  {ch.label}
-                </span>
-                <span
-                  className={`block h-[1.5px] transition-all duration-300 ${
-                    active ? 'w-7 bg-[var(--accent-gold)]' : 'w-3 bg-white/35 group-hover:w-5'
-                  }`}
-                />
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Bottom Subtle Scroll Hint + Continuous Progress Line */}
-        <div className="absolute bottom-6 left-8 right-8 lg:left-12 lg:right-12 z-30 flex items-center justify-between text-[12px] text-[#E7DED0]/75">
-          <span>Scroll gently through five chambers</span>
-          <ArrowDown className="w-4 h-4 text-[var(--accent-gold)]" />
+          <h2 className="font-display text-[clamp(2rem,3.4vw,3rem)] leading-none font-medium text-[#F7F2E8]">
+            The Opening Exhibition
+          </h2>
+          <span className="text-[13px] text-[#9C9385]">
+            Select any work to open its gemological study
+          </span>
         </div>
-        <div className="absolute bottom-0 inset-x-0 h-[2px] bg-white/10 z-30" aria-hidden="true">
-          <div
-            ref={progressBarRef}
-            className="h-full bg-[var(--accent-gold)] origin-left scale-x-0 will-change-transform"
-          />
-        </div>
-      </section>
 
-      {/* Mobile: Dedicated Full-Resolution Opening + Stacked Chapter Sequence (no pin trapping) */}
-      <section
-        className="md:hidden bg-[#070709] text-[#F7F2E8]"
-        aria-label="Haute Joaillerie Mobile Exhibition"
-      >
-        <div className="relative min-h-[92svh] flex items-end pt-24 pb-12 px-5 overflow-hidden">
-          <img
-            src={CHAPTERS[0].image}
-            alt={CHAPTERS[0].alt}
-            className="absolute inset-0 w-full h-full object-cover object-[76%_42%]"
-          />
-          <div
-            className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/65 to-[#070709]/35"
-            aria-hidden="true"
-          />
-          <div className="relative z-10 w-full">
-            <p className="text-[12.5px] text-[var(--accent-gold)]">
-              Chapter I — {CHAPTERS[0].label}
-            </p>
-            <h1 className="font-display mt-2.5 text-[42px] leading-[0.98] font-medium">
-              {CHAPTERS[0].title}
+        {/* Left Opening Typography Column */}
+        <div className="relative z-20 w-full max-w-[1380px] mx-auto px-12 pointer-events-none">
+          <div ref={copyColRef} className="max-w-[460px] pointer-events-auto">
+            <h1 className="hero-entry-anim font-display text-[clamp(3.2rem,5.2vw,4.9rem)] leading-[0.96] tracking-[-0.025em] font-medium text-[#F7F2E8]">
+              Gold Sculpted
+              <br />
+              Into Still Light.
             </h1>
-            <p className="mt-3.5 text-[14.5px] leading-relaxed text-[#E7DED0]/85 max-w-[36ch]">
-              {CHAPTERS[0].copy}
+
+            <p className="hero-entry-anim mt-6 text-[16px] leading-relaxed text-[#E7DED0]/80 max-w-[40ch]">
+              Single-ingot 22K collars and collector Type IIa solitaires crafted quietly by commission in Mumbai and Jaipur — shown strictly by private viewing.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+
+            <div className="hero-entry-anim mt-8 flex flex-wrap items-center gap-4">
               <Link to="/salon">
                 <SpecularButton variant="gold">
                   <Calendar className="w-4 h-4 text-[var(--accent-gold)]" />
-                  <span>Private Viewing</span>
+                  <span>Request Private Viewing</span>
                 </SpecularButton>
               </Link>
               <Link
                 to="/collections"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/40 px-5 py-3 text-[13px] font-medium"
+                className="inline-flex items-center gap-2 rounded-full border border-white/20 px-6 py-3 text-[13px] font-medium text-[#F7F2E8] hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)] transition-colors"
               >
-                <span>Explore Pieces</span>
+                <span>Browse Vault</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Chapters II–IV Smooth Visual Stills on Mobile */}
-        <div className="px-5 py-12 space-y-12">
-          {CHAPTERS.slice(1, 4).map((ch) => (
-            <article key={ch.roman} className="space-y-4">
-              <div className="rounded-2xl overflow-hidden aspect-[4/3] bg-[#12100E]">
-                <img src={ch.image} alt={ch.alt} className="w-full h-full object-cover" />
+        {/* Animated Spatial Exhibition Plates (position controlled dynamically by GSAP ScrollTrigger) */}
+        <div className="absolute inset-0 flex items-center pointer-events-none">
+          {GALLERY_PLATES.map((plate, idx) => (
+            <Link
+              key={plate.id}
+              to={`/collections?highlight=${plate.id}`}
+              ref={(el) => {
+                plateRefs.current[idx] = el;
+              }}
+              className="group pointer-events-auto absolute left-0 flex flex-col will-change-transform focus-visible:outline-2 focus-visible:outline-[var(--accent-gold)]"
+            >
+              <div className="w-full flex-1 min-h-0 rounded-[20px] overflow-hidden border border-white/15 shadow-[0_28px_70px_-18px_rgba(0,0,0,0.85)] bg-[#110F0D]">
+                <img
+                  src={plate.image}
+                  alt={plate.alt}
+                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                />
               </div>
-              <div>
-                <p className="text-[12px] text-[var(--accent-gold)]">
-                  Chapter {ch.roman} — {ch.label}
-                </p>
-                <h2 className="font-display mt-1 text-[30px] leading-[1.06] font-medium">
-                  {ch.title}
-                </h2>
-                <p className="mt-2 text-[14px] text-[#9C9385] leading-relaxed">{ch.copy}</p>
+
+              <div
+                ref={(el) => {
+                  captionRefs.current[idx] = el;
+                }}
+                className="pt-3.5 shrink-0"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-[21px] font-medium text-[#F7F2E8] truncate">
+                    {plate.title}
+                  </h3>
+                  <ArrowUpRight className="w-4 h-4 text-[var(--accent-gold)] shrink-0 opacity-75 group-hover:opacity-100 transition-opacity" />
+                </div>
+                <p className="text-[12.5px] text-[#9C9385] truncate">{plate.detail}</p>
               </div>
-            </article>
+            </Link>
           ))}
+        </div>
+      </section>
+
+      {/* Tablet & Mobile (< lg): Clean Editorial Poster + 2x2 Curated Works Grid */}
+      <section
+        className="lg:hidden bg-[#080709] text-[#F7F2E8] pt-24 pb-16 px-5 sm:px-8"
+        aria-label="Noor Atelier Mobile Opening Exhibition"
+      >
+        <div className="max-w-3xl mx-auto">
+          <h1 className="font-display text-[clamp(2.5rem,7.5vw,3.8rem)] leading-[0.98] font-medium">
+            Gold Sculpted
+            <br />
+            Into Still Light.
+          </h1>
+          <p className="mt-4 text-[15px] leading-relaxed text-[#E7DED0]/80 max-w-[40ch]">
+            Single-ingot 22K collars and Type IIa solitaires crafted quietly by commission — shown strictly by appointment.
+          </p>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to="/salon">
+              <SpecularButton variant="gold">
+                <Calendar className="w-4 h-4 text-[var(--accent-gold)]" />
+                <span>Private Viewing</span>
+              </SpecularButton>
+            </Link>
+            <Link
+              to="/collections"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-5 py-3 text-[13px] font-medium"
+            >
+              <span>Browse Vault</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-6">
+            {GALLERY_PLATES.map((plate) => (
+              <Link
+                key={plate.id}
+                to={`/collections?highlight=${plate.id}`}
+                className="group block"
+              >
+                <div className="rounded-[20px] overflow-hidden border border-white/12 aspect-[4/5] bg-[#12100E]">
+                  <img
+                    src={plate.image}
+                    alt={plate.alt}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <h2 className="font-display mt-3 text-[22px] font-medium text-[#F7F2E8]">
+                  {plate.title}
+                </h2>
+                <p className="text-[12.5px] text-[#9C9385]">{plate.detail}</p>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
     </>
