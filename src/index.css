@@ -71,3 +71,72 @@
     animation: none;
   }
 }
+
+/* Opening section: light passing across the gold letters */
+@keyframes noor-glint-pass {
+  0% {
+    background-position: 160% 0;
+  }
+  60%,
+  100% {
+    background-position: -60% 0;
+  }
+}
+
+.noor-glint {
+  background: linear-gradient(
+    110deg,
+    transparent 38%,
+    rgba(255, 236, 196, 0.08) 44%,
+    rgba(255, 240, 210, 0.5) 50%,
+    rgba(255, 236, 196, 0.08) 56%,
+    transparent 62%
+  );
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  animation: noor-glint-pass 6.5s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+/* Slow breathing of the jewel behind the letters */
+@keyframes noor-drift-breathe {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.05) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+.noor-drift {
+  animation: noor-drift-breathe 16s ease-in-out infinite alternate;
+}
+
+@keyframes noor-cue-fall {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  51% {
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+
+.noor-cue-line {
+  animation: noor-cue-fall 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noor-glint,
+  .noor-drift,
+  .noor-cue-line {
+    animation: none;
+  }
+}

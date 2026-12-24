@@ -5,309 +5,274 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { animate, stagger } from 'animejs';
 import { ArrowUpRight, Calendar } from 'lucide-react';
 import { SpecularButton } from './SpecularButton';
-import { mountDiamondCausticShader } from '../shaders/DiamondCausticShader';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const MASK_EXTENT = 13000;
+
 /**
- * Architectural Monumental Exhibition Hero (2026 Four-Corners + Diagonal Display Occlusion):
- * - At rest: Living Scrolltide WebGL2 golden caustic shimmer behind a sharp-edged centered
- *   monolith portrait framed diagonally by monumental display type ("Sculpted" / "in Light.")
- *   and classic four-corner luxury metadata/actions. Zero boxy cards or slideshow chrome.
- * - On scroll: Giant wing headlines glide outward off-canvas while the center jewel monolith
- *   expands seamlessly from gallery frame into full-viewport 4K macro immersion.
+ * "Noor" means light. The opening is the word itself, cut out of the dark so the
+ * collar's gold shows only through its letters, with a slow glint of light passing
+ * across them. Scrolling dives into the second O until the jewel fills the screen.
+ *
+ * Animation ownership is split on purpose: Anime.js only animates inner intro
+ * wrappers, GSAP only animates the outer scroll wrappers, so neither overwrites
+ * the other's opacity.
  */
 export function ScrollHeroCinema() {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const causticBgRef = useRef<HTMLCanvasElement | null>(null);
-  const monolithRef = useRef<HTMLDivElement | null>(null);
-  const monolithImgRef = useRef<HTMLImageElement | null>(null);
-  const topWordRef = useRef<HTMLDivElement | null>(null);
-  const bottomWordRef = useRef<HTMLDivElement | null>(null);
-  const bottomCornersRef = useRef<HTMLDivElement | null>(null);
-  const titleOverlayRef = useRef<HTMLDivElement | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const textRef = useRef<SVGTextElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const copyRef = useRef<HTMLDivElement | null>(null);
+  const cueRef = useRef<HTMLDivElement | null>(null);
+  const endCapRef = useRef<HTMLDivElement | null>(null);
 
-  // Subtle living WebGL2 golden caustic aura behind the obsidian gallery stage
-  useEffect(() => {
-    const canvas = causticBgRef.current;
-    if (!canvas) return;
-    return mountDiamondCausticShader(canvas, 18, 41) ?? undefined;
-  }, []);
-
-  // Crisp initial entrance reveal on load
+  // Intro: word rises out of the dark, copy follows (inner wrappers only)
   useEffect(() => {
     const section = sectionRef.current;
     if (!section || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
     const anims: Array<{ revert?: () => void }> = [];
-    const entryTargets = section.querySelectorAll('.monument-entry');
-    if (entryTargets.length > 0) {
+
+    const word = section.querySelector('.noor-intro-word');
+    if (word) {
       anims.push(
-        animate(entryTargets, {
-          translateY: [28, 0],
+        animate(word, {
           opacity: [0, 1],
-          duration: 900,
-          delay: stagger(110, { start: 90 }),
+          translateY: [48, 0],
+          duration: 1400,
           ease: 'outExpo',
         })
       );
     }
-
-    return () => {
-      anims.forEach((a) => a.revert?.());
-    };
+    const lines = section.querySelectorAll('.noor-intro-line');
+    if (lines.length > 0) {
+      anims.push(
+        animate(lines, {
+          opacity: [0, 1],
+          translateY: [18, 0],
+          duration: 900,
+          delay: stagger(90, { start: 420 }),
+          ease: 'outExpo',
+        })
+      );
+    }
+    return () => anims.forEach((a) => a.revert?.());
   }, []);
 
-  // Subtle mouse-linked depth lean on monumental type wings (fine pointers only)
-  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-    const nx = e.clientX / window.innerWidth - 0.5;
-    const ny = e.clientY / window.innerHeight - 0.5;
-    if (topWordRef.current) {
-      gsap.to(topWordRef.current, { x: nx * -26, y: ny * -14, duration: 0.9, ease: 'power3.out', overwrite: 'auto' });
-    }
-    if (bottomWordRef.current) {
-      gsap.to(bottomWordRef.current, { x: nx * 26, y: ny * 14, duration: 0.9, ease: 'power3.out', overwrite: 'auto' });
-    }
-  };
-
-  // Master pinned scroll expansion: center monolith opens to 100vw x 100vh while wing typography clears
+  // Scroll: zoom through the second O, fade the dark away, land on the full jewel
   useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
+    let cancelled = false;
+    let mm: gsap.MatchMedia | null = null;
 
-    const mm = gsap.matchMedia();
-    const ctx = gsap.context(() => {
-      mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-        if (titleOverlayRef.current) {
-          gsap.set(titleOverlayRef.current, { opacity: 0, y: 24 });
-        }
+    const setup = () => {
+      if (cancelled) return;
+      mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const section = sectionRef.current;
+        const svg = svgRef.current;
+        const text = textRef.current;
+        if (!section || !svg || !text) return;
+
+        // Aim squarely through the luminous gold crescent inside the second O
+        const setOrigin = () => {
+          try {
+            const ext = text.getExtentOfChar(2);
+            const k = svg.clientWidth / 1000;
+            const ox = (ext.x + ext.width * 0.12) * k;
+            const oy = (ext.y + ext.height * 0.62) * k;
+            gsap.set(svg, { transformOrigin: `${ox}px ${oy}px` });
+          } catch {
+            gsap.set(svg, { transformOrigin: '50% 50%' });
+          }
+        };
+        setOrigin();
+        ScrollTrigger.addEventListener('refreshInit', setOrigin);
+
+        gsap.set(endCapRef.current, { autoAlpha: 0, y: 24 });
 
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: section,
             pin: true,
-            scrub: 0.75,
+            scrub: 0.8,
             start: 'top top',
-            end: '+=155%',
+            end: '+=160%',
             anticipatePin: 1,
           },
         });
 
-        // 1. Expand center architectural frame edge-to-edge into full-bleed macro immersion
-        if (monolithRef.current) {
-          tl.fromTo(
-            monolithRef.current,
-            {
-              width: '44vw',
-              height: '64vh',
-            },
-            {
-              width: '100vw',
-              height: '100vh',
-              duration: 0.85,
-              ease: 'power2.inOut',
-            },
-            0
-          );
-        }
+        tl.to(copyRef.current, { autoAlpha: 0, y: -28, duration: 0.18, ease: 'power1.in' }, 0)
+          .to(cueRef.current, { autoAlpha: 0, duration: 0.1 }, 0)
+          .to(svg, { scale: 28, duration: 1, ease: 'power3.in' }, 0)
+          .to(svg, { opacity: 0, duration: 0.36, ease: 'power2.inOut' }, 0.42)
+          .fromTo(imgRef.current, { scale: 1.22 }, { scale: 1, duration: 1, ease: 'none' }, 0)
+          .to(endCapRef.current, { autoAlpha: 1, y: 0, duration: 0.16, ease: 'power2.out' }, 0.82);
 
-        // 2. Inside the expanding window, photo settles smoothly from 1.12 -> 1.0 optical dolly
-        if (monolithImgRef.current) {
-          tl.fromTo(
-            monolithImgRef.current,
-            { scale: 1.12 },
-            { scale: 1.0, duration: 1, ease: 'none' },
-            0
-          );
-        }
-
-        // 3. Giant typographic wings sweep cleanly off-stage horizontally
-        if (topWordRef.current) {
-          tl.to(
-            topWordRef.current,
-            { xPercent: -55, opacity: 0, duration: 0.55, ease: 'power2.in' },
-            0
-          );
-        }
-        if (bottomWordRef.current) {
-          tl.to(
-            bottomWordRef.current,
-            { xPercent: 55, opacity: 0, duration: 0.55, ease: 'power2.in' },
-            0
-          );
-        }
-
-        // 4. Bottom four-corner action row fades gently before full-screen stone study appears
-        if (bottomCornersRef.current) {
-          tl.to(
-            bottomCornersRef.current,
-            { opacity: 0, y: 24, duration: 0.4, ease: 'power2.in' },
-            0
-          );
-        }
-
-        // 5. Full-bleed final resting caption emerges quietly on dark gradient anchor
-        if (titleOverlayRef.current) {
-          tl.to(
-            titleOverlayRef.current,
-            { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' },
-            0.62
-          );
-        }
+        return () => ScrollTrigger.removeEventListener('refreshInit', setOrigin);
       });
-    }, section);
+      ScrollTrigger.refresh();
+    };
 
+    document.fonts.ready.then(setup);
     return () => {
-      mm.revert();
-      ctx.revert();
+      cancelled = true;
+      mm?.revert();
     };
   }, []);
 
   return (
-    <>
-      {/* Desktop (>= lg): Monumental Diagonal Type Straddling Centered Expanding Monolith */}
-      <section
-        ref={sectionRef}
-        onPointerMove={handlePointerMove}
-        className="hidden lg:flex relative h-screen w-full bg-[#070709] text-[#F7F2E8] overflow-hidden items-center justify-center"
-        aria-label="Noor Atelier Exhibition Opening"
-      >
-        {/* Subtle Alive WebGL2 Caustic Shimmer Backdrop */}
-        <canvas
-          ref={causticBgRef}
-          className="pointer-events-none absolute inset-0 w-full h-full opacity-35"
-          aria-hidden="true"
+    <section
+      ref={sectionRef}
+      className="relative h-[100svh] w-full overflow-hidden bg-[#070709] text-[#F7F2E8]"
+      aria-label="Noor Atelier opening"
+    >
+      {/* The jewel, seen only through the letters until the dive */}
+      <div className="absolute inset-0 noor-drift" aria-hidden="true">
+        <img
+          ref={imgRef}
+          src="/images/hero-necklace.jpg"
+          alt=""
+          className="h-full w-full object-cover object-[64%_54%] brightness-[1.16] will-change-transform"
         />
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,#070709_88%)]"
-          aria-hidden="true"
-        />
+      </div>
 
-        {/* Central Razor-Sharp Architectural Monolith (Expands to Full Bleed on Scroll) */}
-        <div
-          ref={monolithRef}
-          className="relative z-10 w-[44vw] h-[64vh] overflow-hidden shadow-[0_40px_110px_-20px_rgba(0,0,0,0.95)] will-change-[width,height]"
-        >
-          <img
-            ref={monolithImgRef}
-            src="/images/hero-necklace.jpg"
-            alt="Surya Crescent Collar in 22K brushed gold with graduated pear-cut diamonds on dark fluted basalt"
-            className="w-full h-full object-cover object-[66%_46%] will-change-transform"
-          />
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709]/65 via-transparent to-[#070709]/25"
+      {/* A slow band of light passing across the gold (visible only inside the letters) */}
+      <div className="noor-glint pointer-events-none absolute inset-0" aria-hidden="true" />
+
+      {/* The word NOOR cut out of the dark */}
+      <div className="pointer-events-none absolute left-1/2 top-[44%] w-[94vw] max-w-[1560px] -translate-x-1/2 -translate-y-1/2 lg:top-[45%]">
+        <div className="noor-intro-word">
+          <svg
+            ref={svgRef}
+            viewBox="0 0 1000 250"
+            className="block h-auto w-full overflow-visible"
             aria-hidden="true"
-          />
-        </div>
-
-        {/* Top-Left Giant Display Wing */}
-        <div
-          ref={topWordRef}
-          className="monument-entry pointer-events-none absolute left-10 xl:left-16 top-[16vh] z-20 will-change-transform"
-        >
-          <h1 className="font-display text-[clamp(4.6rem,9.2vw,8.8rem)] leading-[0.86] tracking-[-0.035em] font-medium text-[#F7F2E8] drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)]">
-            Sculpted
-          </h1>
-        </div>
-
-        {/* Mid-Right Giant Display Wing */}
-        <div
-          ref={bottomWordRef}
-          className="monument-entry pointer-events-none absolute right-10 xl:right-16 bottom-[19vh] z-20 text-right will-change-transform"
-        >
-          <p className="font-display italic text-[clamp(4.6rem,9.2vw,8.8rem)] leading-[0.86] tracking-[-0.03em] font-normal text-[#E8CF97] drop-shadow-[0_12px_36px_rgba(0,0,0,0.75)]">
-            in Light.
-          </p>
-        </div>
-
-        {/* Classic Four-Corners Bottom Bar (Copy Left · CTA Right) */}
-        <div
-          ref={bottomCornersRef}
-          className="monument-entry absolute inset-x-0 bottom-8 z-30 max-w-[1440px] mx-auto px-10 xl:px-16 flex items-end justify-between gap-8"
-        >
-          <p className="text-[14.5px] leading-relaxed text-[#E7DED0]/82 max-w-[34ch]">
-            Single-ingot twenty-two karat collars and Type IIa solitaires carved quietly by commission in Mumbai and Jaipur.
-          </p>
-
-          <div className="flex items-center gap-4">
-            <Link
-              to="/collections"
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#F7F2E8] border-b border-white/30 pb-1 hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)] transition-colors"
+          >
+            <defs>
+              <mask
+                id="noor-word-mask"
+                maskUnits="userSpaceOnUse"
+                x={-MASK_EXTENT / 2}
+                y={-MASK_EXTENT / 2}
+                width={MASK_EXTENT}
+                height={MASK_EXTENT}
+              >
+                <rect
+                  x={-MASK_EXTENT / 2}
+                  y={-MASK_EXTENT / 2}
+                  width={MASK_EXTENT}
+                  height={MASK_EXTENT}
+                  fill="white"
+                />
+                <text
+                  ref={textRef}
+                  x="0"
+                  y="228"
+                  textLength="1000"
+                  lengthAdjust="spacing"
+                  fill="black"
+                  style={{
+                    fontFamily: "'Cormorant Garamond', Georgia, serif",
+                    fontWeight: 600,
+                    fontSize: '310px',
+                  }}
+                >
+                  NOOR
+                </text>
+              </mask>
+            </defs>
+            <rect
+              x={-MASK_EXTENT / 2}
+              y={-MASK_EXTENT / 2}
+              width={MASK_EXTENT}
+              height={MASK_EXTENT}
+              fill="#070709"
+              mask="url(#noor-word-mask)"
+            />
+            <text
+              x="0"
+              y="228"
+              textLength="1000"
+              lengthAdjust="spacing"
+              fill="none"
+              stroke="#D5AC5C"
+              strokeOpacity="0.32"
+              strokeWidth="1.2"
+              style={{
+                fontFamily: "'Cormorant Garamond', Georgia, serif",
+                fontWeight: 600,
+                fontSize: '310px',
+              }}
             >
-              <span>Browse The Vault</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </Link>
-            <Link to="/salon">
-              <SpecularButton variant="gold">
-                <Calendar className="w-4 h-4 text-[var(--accent-gold)]" />
-                <span>Private Viewing</span>
-              </SpecularButton>
-            </Link>
-          </div>
+              NOOR
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      {/* Opening copy */}
+      <div
+        ref={copyRef}
+        className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-[1440px] flex-col gap-6 px-5 pb-8 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-12 lg:pb-12"
+      >
+        <div className="max-w-[40ch]">
+          <h1 className="noor-intro-line font-display text-[clamp(1.75rem,2.6vw,2.4rem)] font-medium leading-[1.08] text-[#F7F2E8]">
+            Noor means light.
+            <span className="block italic font-normal text-[#E8CF97]">We set it in gold.</span>
+          </h1>
+          <p className="noor-intro-line mt-3 text-[14.5px] leading-relaxed text-[#E7DED0]/75">
+            Single-ingot 22K collars, Type IIa solitaires and uncut Polki, made by commission in
+            Mumbai and Jaipur and shown only by private viewing.
+          </p>
         </div>
 
-        {/* Revealed Quiet Caption Once Monolith Opens Full Viewport */}
-        <div
-          ref={titleOverlayRef}
-          className="pointer-events-none absolute bottom-12 left-12 right-12 z-20 flex items-end justify-between"
-        >
+        <div className="noor-intro-line flex flex-wrap items-center gap-4">
+          <Link to="/salon">
+            <SpecularButton variant="gold">
+              <Calendar className="h-4 w-4 text-[var(--accent-gold)]" />
+              <span>Private viewing</span>
+            </SpecularButton>
+          </Link>
+          <Link
+            to="/collections"
+            className="inline-flex items-center gap-1.5 border-b border-white/30 pb-1 text-[13px] font-medium text-[#F7F2E8] transition-colors hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
+          >
+            <span>Browse the vault</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Scroll cue */}
+      <div
+        ref={cueRef}
+        className="pointer-events-none absolute left-1/2 top-[66%] z-10 hidden -translate-x-1/2 flex-col items-center gap-2 lg:flex"
+        aria-hidden="true"
+      >
+        <span className="text-[12px] text-[#E7DED0]/60">Scroll into the light</span>
+        <span className="noor-cue-line block h-10 w-px bg-gradient-to-b from-[var(--accent-gold)] to-transparent" />
+      </div>
+
+      {/* Landing caption once the jewel fills the screen */}
+      <div ref={endCapRef} className="pointer-events-none invisible absolute inset-0 z-10">
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#070709]/85 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-[1440px] items-end justify-between gap-6 px-5 pb-10 sm:px-8 lg:px-12 lg:pb-14">
           <div>
-            <p className="text-[12.5px] text-[var(--accent-gold)]">Surya Crescent Collar — Piece I</p>
-            <p className="font-display mt-1 text-[34px] leading-none text-[#F7F2E8]">
-              14.60 ct Graduated Pear Diamonds on Fluted Basalt
+            <p className="text-[12.5px] text-[var(--accent-gold)]">Piece I, the Surya Crescent Collar</p>
+            <p className="font-display mt-1 text-[clamp(1.5rem,2.6vw,2.4rem)] leading-tight text-[#F7F2E8]">
+              14.60 ct of pear diamonds, flush in hammered 22K gold
             </p>
           </div>
           <Link
             to="/collections?highlight=suraj-crescent-collar"
-            className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/40 backdrop-blur-sm px-5 py-2.5 text-[12.5px] font-medium text-[#F7F2E8] hover:border-[var(--accent-gold)] transition-colors"
+            className="pointer-events-auto hidden shrink-0 items-center gap-2 rounded-full border border-white/25 bg-black/40 px-5 py-2.5 text-[12.5px] font-medium text-[#F7F2E8] backdrop-blur-sm transition-colors hover:border-[var(--accent-gold)] sm:inline-flex"
           >
-            <span>Open Dossier</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>Open dossier</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-      </section>
-
-      {/* Tablet & Mobile (< lg): Sharp Un-mudded Architectural Poster */}
-      <section
-        className="lg:hidden bg-[#070709] text-[#F7F2E8] pt-24 pb-14 px-5 sm:px-8"
-        aria-label="Noor Atelier Mobile Opening"
-      >
-        <div className="max-w-2xl mx-auto">
-          <h1 className="font-display text-[clamp(3.2rem,13vw,5.2rem)] leading-[0.88] tracking-[-0.03em] font-medium">
-            Sculpted
-            <span className="block italic font-normal text-[#E8CF97]">in Light.</span>
-          </h1>
-
-          <div className="mt-6 aspect-[4/5] w-full overflow-hidden bg-[#12100E]">
-            <img
-              src="/images/hero-necklace.jpg"
-              alt="Surya Crescent Collar in 22K brushed gold with graduated pear-cut diamonds"
-              className="w-full h-full object-cover object-[70%_45%]"
-            />
-          </div>
-
-          <p className="mt-5 text-[15px] leading-relaxed text-[#E7DED0]/82 max-w-[38ch]">
-            Single-ingot twenty-two karat collars and Type IIa solitaires crafted quietly by commission — shown strictly by private viewing.
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3.5">
-            <Link to="/salon">
-              <SpecularButton variant="gold">
-                <Calendar className="w-4 h-4 text-[var(--accent-gold)]" />
-                <span>Private Viewing</span>
-              </SpecularButton>
-            </Link>
-            <Link
-              to="/collections"
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#F7F2E8] border-b border-white/30 pb-1"
-            >
-              <span>Browse Vault</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
