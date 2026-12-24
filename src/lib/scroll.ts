@@ -37,7 +37,11 @@ export function initUnifiedScroll(): () => void {
   gsap.ticker.add(tick);
   gsap.ticker.lagSmoothing(0);
 
+  const onLoadRefresh = () => ScrollTrigger.refresh();
+  window.addEventListener('load', onLoadRefresh);
+
   return () => {
+    window.removeEventListener('load', onLoadRefresh);
     if (tickerTick) {
       gsap.ticker.remove(tickerTick);
       tickerTick = null;
